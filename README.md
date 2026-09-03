@@ -5,8 +5,8 @@ A tiny type-safe `fetch` wrapper for destructured { data, error } results, with 
 ## Features
 
 - Automatically parses JSON responses
-- Supports custom response parsers
-- TypeScript-friendly
+- Supports custom response and error parsers
+- Typed `{ status, statusText, body, message }` errors
 - Returns `{ data, error }` instead of throwing
 - Uses the native `fetch` API
 - Allows passing a custom `fetch` implementation
@@ -81,6 +81,27 @@ const { data, error } = await desfetch<Blob>("/api/file", {
 });
 ```
 
+### Custom error parsing
+
+Pass a second type argument to type `error.body`. By default, failed responses are parsed as JSON, same as success:
+
+```ts
+const { data, error } = await desfetch<User, ApiError>("/api/user");
+
+if (error) {
+  console.error(error.status, error.body);
+  return;
+}
+```
+
+Override with `parseError` when the error body isn't JSON:
+
+```ts
+const { data, error } = await desfetch<User, string>("/api/user", {
+  parseError: (response) => response.text(),
+});
+```
+
 ### Custom `fetch`
 
 The third argument allows you to provide a custom `fetch` implementation:
@@ -101,7 +122,7 @@ const { data, error } = await desfetch<User>("/api/user", {}, fetch);
 
 ## Error handling
 
-`desfetch` never throws instead, it returns one of these shapes:
+`desfetch` never throws. It returns one of these shapes:
 
 ```ts
 {
@@ -115,45 +136,65 @@ or:
 ```ts
 {
   data: null;
-  error: Error;
+  error: DesFetchError<E>;
 }
+```
+
+`error` is a plain object, not an `Error` instance:
+
+```ts
+type DesFetchError<E = unknown> = {
+  status: number | null;
+  statusText: string | null;
+  body: E | null;
+  message: string;
+};
 ```
 
 For example:
 
 ```ts
-const { data, error } = await desfetch<User>("/api/user");
+const { data, error } = await desfetch<User, ApiError>("/api/user");
 
 if (error) {
-  console.error("Request failed:", error);
+  console.error(error.status, error.message, error.body);
   return;
 }
 
 console.log(data.name);
 ```
 
-HTTP responses outside the `2xx` range are treated as errors:
-
-```text
-HTTP 404: Not Found
-HTTP 500: Internal Server Error
-```
+| Failure | `status` / `statusText` | `body` | `message` |
+| --- | --- | --- | --- |
+| HTTP outside `2xx` | from the response | parsed via `parseError` | `HTTP 404: Not Found` |
+| `parseError` throws | from the response | `null` | same HTTP message |
+| `parse` throws on `2xx` | from the response | `null` | original parse error message |
+| network / abort | `null` | `null` | original error message |
 
 ## API
 
 ```ts
-type DesFetchOptions<T> = RequestInit & {
-  parse?: (response: Response) => Promise<T>;
+type DesFetchError<E = unknown> = {
+  status: number | null;
+  statusText: string | null;
+  body: E | null;
+  message: string;
 };
 
-const desfetch = async <T = unknown>(
-  url: string | URL,
-  options?: DesFetchOptions<T>,
-  fetchInstance?: typeof globalThis.fetch,
-): Promise<
+type DesFetchOptions<T, E = unknown> = RequestInit & {
+  parse?: (response: Response) => Promise<T>;
+  parseError?: (response: Response) => Promise<E>;
+};
+
+type DesFetchResult<T, E = unknown> =
   | { data: T; error: null }
-  | { data: null; error: Error }
->;
+  | { data: null; error: DesFetchError<E> };
+
+const desfetch = async <T = unknown, E = unknown>(
+  url: string | URL,
+  options?: DesFetchOptions<T, E>,
+  fetchInstance?: typeof globalThis.fetch,
+): Promise<DesFetchResult<T, E>>;
 ```
 
 ### `url`
@@ -168,13 +209,19 @@ All standard `RequestInit` options are supported, plus:
 
 #### `parse`
 
-A function responsible for converting the `Response` into the desired type.
+A function responsible for converting a successful `Response` into the desired type.
 
 The default parser is:
 
 ```ts
 (response) => response.json();
 ```
+
+#### `parseError`
+
+A function responsible for converting a failed `Response` into `error.body`.
+
+Defaults to the same JSON parser as `parse`. If it throws, `error.body` is `null` and HTTP `status` / `statusText` / `message` are still set.
 
 ### `fetchInstance`
 

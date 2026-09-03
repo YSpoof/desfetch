@@ -1,24 +1,78 @@
-type DesFetchOptions<T> = RequestInit & {
-  parse?: (response: Response) => Promise<T>;
+export type DesFetchError<E = unknown> = {
+  status: number | null;
+  statusText: string | null;
+  body: E | null;
+  message: string;
 };
+
+export type DesFetchOptions<T, E = unknown> = RequestInit & {
+  parse?: (response: Response) => Promise<T>;
+  parseError?: (response: Response) => Promise<E>;
+};
+
+export type DesFetchResult<T, E = unknown> =
+  | { data: T; error: null }
+  | { data: null; error: DesFetchError<E> };
 
 const defaultParse = async <T>(response: Response) => (await response.json()) as T;
 
-const desfetch = async <T = unknown>(
+const errorMessage = (error: unknown) =>
+  error instanceof Error ? error.message : String(error);
+
+const desfetch = async <T = unknown, E = unknown>(
   url: string | URL,
-  { parse = defaultParse, ...options }: DesFetchOptions<T> = {},
+  {
+    parse = defaultParse,
+    parseError = defaultParse,
+    ...options
+  }: DesFetchOptions<T, E> = {},
   fetchInstance: typeof globalThis.fetch = globalThis.fetch,
-) => {
+): Promise<DesFetchResult<T, E>> => {
   try {
     const response = await fetchInstance(url, options);
 
-    if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    if (!response.ok) {
+      let body: E | null = null;
 
-    return { data: await parse(response), error: null };
+      try {
+        body = await parseError(response);
+      } catch {
+        body = null;
+      }
+
+      return {
+        data: null,
+        error: {
+          status: response.status,
+          statusText: response.statusText,
+          body,
+          message: `HTTP ${response.status}: ${response.statusText}`,
+        },
+      };
+    }
+
+    try {
+      return { data: await parse(response), error: null };
+    } catch (error) {
+      return {
+        data: null,
+        error: {
+          status: response.status,
+          statusText: response.statusText,
+          body: null,
+          message: errorMessage(error),
+        },
+      };
+    }
   } catch (error) {
     return {
       data: null,
-      error: error instanceof Error ? error : new Error(String(error)),
+      error: {
+        status: null,
+        statusText: null,
+        body: null,
+        message: errorMessage(error),
+      },
     };
   }
 };

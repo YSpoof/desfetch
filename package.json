@@ -1,6 +1,6 @@
 {
   "name": "desfetch",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "A tiny type-safe fetch wrapper for destructured { data, error } results, with automatic JSON parsing, custom parsers, and no try/catch.",
   "keywords": [
     "api",
