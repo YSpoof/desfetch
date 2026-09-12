@@ -16,16 +16,11 @@ export type DesFetchResult<T, E = unknown> =
 
 const defaultParse = async <T>(response: Response) => (await response.json()) as T;
 
-const errorMessage = (error: unknown) =>
-  error instanceof Error ? error.message : String(error);
+const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 const desfetch = async <T = unknown, E = unknown>(
   url: string | URL,
-  {
-    parse = defaultParse,
-    parseError = defaultParse,
-    ...options
-  }: DesFetchOptions<T, E> = {},
+  { parse = defaultParse, parseError = defaultParse, ...options }: DesFetchOptions<T, E> = {},
   fetchInstance: typeof globalThis.fetch = globalThis.fetch,
 ): Promise<DesFetchResult<T, E>> => {
   try {

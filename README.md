@@ -107,11 +107,7 @@ const { data, error } = await desfetch<User, string>("/api/user", {
 The third argument allows you to provide a custom `fetch` implementation:
 
 ```ts
-const { data, error } = await desfetch<User>(
-  "/api/user",
-  {},
-  customFetch,
-);
+const { data, error } = await desfetch<User>("/api/user", {}, customFetch);
 ```
 
 This can be useful with frameworks that provide their own `fetch` implementation:
@@ -164,12 +160,12 @@ if (error) {
 console.log(data.name);
 ```
 
-| Failure | `status` / `statusText` | `body` | `message` |
-| --- | --- | --- | --- |
-| HTTP outside `2xx` | from the response | parsed via `parseError` | `HTTP 404: Not Found` |
-| `parseError` throws | from the response | `null` | same HTTP message |
-| `parse` throws on `2xx` | from the response | `null` | original parse error message |
-| network / abort | `null` | `null` | original error message |
+| Failure                 | `status` / `statusText` | `body`                  | `message`                    |
+| ----------------------- | ----------------------- | ----------------------- | ---------------------------- |
+| HTTP outside `2xx`      | from the response       | parsed via `parseError` | `HTTP 404: Not Found`        |
+| `parseError` throws     | from the response       | `null`                  | same HTTP message            |
+| `parse` throws on `2xx` | from the response       | `null`                  | original parse error message |
+| network / abort         | `null`                  | `null`                  | original error message       |
 
 ## API
 
@@ -230,7 +226,7 @@ Optional custom `fetch` implementation.
 Defaults to:
 
 ```ts
-globalThis.fetch
+globalThis.fetch;
 ```
 
 Simple fetch, typed data, explicit errors.
