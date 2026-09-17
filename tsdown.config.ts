@@ -6,4 +6,6 @@ export default defineConfig({
   dts: true,
   clean: true,
   minify: true,
+  fixedExtension: true,
+  exports: true,
 });

@@ -1,6 +1,6 @@
 {
   "name": "desfetch",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "A tiny type-safe fetch wrapper for destructured { data, error } results, with automatic JSON parsing, custom parsers, and no try/catch.",
   "keywords": [
     "api",
@@ -17,13 +17,12 @@
   "type": "module",
   "types": "./dist/index.d.mts",
   "exports": {
-    ".": {
-      "types": "./dist/index.d.mts",
-      "import": "./dist/index.mjs"
-    }
+    ".": "./dist/index.mjs",
+    "./package.json": "./package.json"
   },
   "scripts": {
     "build": "tsdown",
+    "prepack": "pnpm build",
     "prepublishOnly": "pnpm build",
     "dev": "tsdown --watch"
   },
@@ -34,7 +33,7 @@
     "packageManager": {
       "name": "pnpm",
       "version": "12.4.1",
-      "onFail": "download"
+      "onFail": "ignore"
     }
   },
   "packageManager": "pnpm@12.4.1"
